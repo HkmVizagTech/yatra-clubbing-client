@@ -151,7 +151,7 @@ export default function EventLanding({ event }: { event: PublicEvent }) {
   const returningLowest = returningPrices.length ? Math.min(...returningPrices) : null;
   const returningText =
     returningLowest != null && lowest != null && returningLowest < lowest
-      ? `₹${returningLowest} if you attended${event.returning?.label ? ` ${event.returning.label}` : ' before'}`
+      ? `₹${returningLowest} for ${event.returning?.label ? `${event.returning.label} attendees` : 'those who attended before'}`
       : null;
 
   // Who can book, from the passes the admin created.
@@ -168,7 +168,7 @@ export default function EventLanding({ event }: { event: PublicEvent }) {
   if (audienceText) facts.push({ icon: <Users />, k: 'Open to', v: audienceText });
   if (event.ageLimit) facts.push({ icon: <Sparkles />, k: 'Age', v: event.ageLimit });
   if (event.transport) facts.push({ icon: <Bus />, k: 'Travel', v: event.transport });
-  if (feeText) facts.push({ icon: <IndianRupee />, k: 'Fee', v: returningText ? `${feeText} · ${returningText}` : feeText });
+  if (feeText) facts.push({ icon: <IndianRupee />, k: 'Fee', v: returningText ? `${returningText} · ${feeText} for others` : feeText });
 
   // "Ramateertham Yatra" → the last word is set in the accent gradient.
   const words = event.name.trim().split(/\s+/);

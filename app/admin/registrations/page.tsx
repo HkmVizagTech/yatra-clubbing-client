@@ -320,7 +320,7 @@ export default function RegistrationsPage() {
             ['paid', 'Paid'],
             ['pending', 'Unpaid'],
             ...(audiences.students ? [['verify', `To verify (${pendingCount})`]] : []),
-            ...(counts.returning > 0 ? [['returning', `📋 In Excel list (${counts.returning})`]] : []),
+            ...(counts.returning > 0 ? [['returning', `★ Attended (${counts.returning})`]] : []),
           ] as [Filter, string][]).map(([k, label]) => (
             <button key={k} onClick={() => setFilter(k)} className={`chip ${filter === k ? 'chip-on' : 'chip-off'}`}>{label}</button>
           ))}
@@ -372,7 +372,7 @@ export default function RegistrationsPage() {
                   ? [r.course, r.year_of_study].filter(Boolean).join(' · ')
                   : '';
                 return (
-                  <tr key={r.ref} className="align-top hover:bg-amber-50/40 transition-colors">
+                  <tr key={r.ref} className={`align-top transition-colors ${r.returning_attendee ? 'bg-emerald-50/70 hover:bg-emerald-50' : 'hover:bg-amber-50/40'}`}>
                     {/* Person */}
                     <td className={`px-5 py-4 shadow-[inset_4px_0_0_0_var(--edge)] ${edgeClass(r)}`}>
                       <div className="flex items-start gap-3 min-w-[230px]">
@@ -380,7 +380,7 @@ export default function RegistrationsPage() {
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="font-semibold text-stone-900">{r.name}</span>
-                            {r.returning_attendee && <span className="pill-green" title="Their number is in the Excel sheet: special price, no student ID needed">📋 In Excel list</span>}
+                            {r.returning_attendee && <AttendedBadge r={r} canMoney={canMoney} />}
                             {r.duplicate_of && <span className="pill-red" title={`This number had already paid for this trip (${r.duplicate_of}). Refund one of the two.`}>⚠ Duplicate of {r.duplicate_of}</span>}
                           </div>
                           <a href={`tel:${r.phone}`} className="block text-stone-600 hover:text-amber-700 tabular-nums">{r.phone}</a>
@@ -420,7 +420,7 @@ export default function RegistrationsPage() {
                     {/* Payment */}
                     <td className="px-3 py-4 whitespace-nowrap">
                       <PayBadge status={r.payment_status} />
-                      {canMoney && r.total !== undefined && <div className="mt-1.5 font-extrabold text-stone-900">{inr(r.total)}</div>}
+                      {canMoney && r.total !== undefined && <div className={`mt-1.5 font-extrabold ${r.returning_attendee ? 'text-emerald-700' : 'text-stone-900'}`}>{inr(r.total)}</div>}
                       {canMoney && r.payment_id && <div className="text-[10px] text-stone-400 font-mono mt-0.5 max-w-[110px] truncate" title={r.payment_id}>{r.payment_id}</div>}
                     </td>
 
@@ -428,7 +428,7 @@ export default function RegistrationsPage() {
                     <td className="px-3 py-4">
                       {student && r.id_waived ? (
                         <div>
-                          <span className="pill-green">📋 In Excel list</span>
+                          <span className="pill-green">★ Attended</span>
                           <div className="text-[11px] text-stone-500 mt-1.5 leading-snug">Student ID not needed</div>
                         </div>
                       ) : student ? (
@@ -531,6 +531,20 @@ export default function RegistrationsPage() {
 }
 
 /** Left-edge colour: green paid, amber waiting, red failed. */
+// Attended an earlier trip (their number is on this trip's list), so they got
+// the special price. Shown loudly so the team can spot them at a glance.
+function AttendedBadge({ r, canMoney }: { r: Registration; canMoney: boolean }) {
+  const price = canMoney && r.total !== undefined ? inr(r.total) : 'special price';
+  return (
+    <span
+      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold whitespace-nowrap bg-emerald-600 text-white shadow-sm"
+      title="Attended before (number is on this trip's attended list): special price, no student ID needed"
+    >
+      ★ Attended · {price}
+    </span>
+  );
+}
+
 function edgeClass(r: Registration): string {
   const st = String(r.payment_status || '').toLowerCase();
   if (st === 'paid') return '[--edge:#34d399]';
@@ -686,7 +700,7 @@ function RegCard({
     : [r.organisation].filter(Boolean);
 
   return (
-    <div className={`rounded-2xl border border-stone-200 bg-white p-4 space-y-3 overflow-hidden shadow-[inset_4px_0_0_0_var(--edge)] ${edgeClass(r)}`}>
+    <div className={`rounded-2xl border p-4 ${r.returning_attendee ? 'border-emerald-200 bg-emerald-50/60' : 'border-stone-200 bg-white'} space-y-3 overflow-hidden shadow-[inset_4px_0_0_0_var(--edge)] ${edgeClass(r)}`}>
       <div className="flex items-start gap-3">
         <Avatar name={r.name} student={student} />
         <div className="min-w-0 flex-1">
@@ -695,14 +709,14 @@ function RegCard({
           <div className="text-xs text-stone-400">{fmtDate(r.created_at)}</div>
         </div>
         <div className="text-right shrink-0">
-          {canMoney && r.total !== undefined && <div className="font-extrabold text-stone-900">{inr(r.total)}</div>}
+          {canMoney && r.total !== undefined && <div className={`font-extrabold ${r.returning_attendee ? 'text-emerald-700' : 'text-stone-900'}`}>{inr(r.total)}</div>}
           <div className={canMoney && r.total !== undefined ? 'mt-1' : ''}><PayBadge status={r.payment_status} /></div>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
         {showAudience && (student ? <span className="pill-violet">🎓 Student</span> : <span className="pill-amber">💼 Working</span>)}
-        {r.returning_attendee && <span className="pill-green" title="Their number is in the Excel sheet: special price, no student ID needed">📋 In Excel list</span>}
+        {r.returning_attendee && <AttendedBadge r={r} canMoney={canMoney} />}
                             {r.duplicate_of && <span className="pill-red" title={`This number had already paid for this trip (${r.duplicate_of}). Refund one of the two.`}>⚠ Duplicate of {r.duplicate_of}</span>}
         <GenderCell r={r} saving={savingGender} onSet={onSetGender} />
         {trip && <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600 max-w-[10rem] truncate">{trip}</span>}

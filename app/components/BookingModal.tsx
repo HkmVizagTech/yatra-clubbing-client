@@ -518,6 +518,24 @@ export default function BookingModal({ event, inline = false }: { event: PublicE
     }
     if (event.tickets.length <= 1 && tier) {
       const off = offerLabel(tier);
+      const rp = tier.returningPrice != null ? Number(tier.returningPrice) : 0;
+      // Before the number is checked, lead with the attendee price (e.g. ₹99)
+      // and show the regular price as the smaller, secondary line.
+      if (returningOn && rp > 0 && rp < (tier.price || 0) && returning !== 'yes' && returning !== 'no') {
+        const who = event.returning?.label ? `${event.returning.label} attendees` : 'Attended before';
+        return (
+          <div className="yc-fee yc-fee-hl">
+            <div className="yc-fee-row">
+              <span className="lb"><b className="yc-fee-tag">★ {who}</b></span>
+              <span className="amt"><s>{inr(tier.price || 0)}</s><b>{inr(rp)}</b></span>
+            </div>
+            <div className="yc-fee-row yc-fee-sub">
+              <span>Others · {inr(tier.price || 0)}</span>
+              <span>Enter your mobile number below to get {inr(rp)}</span>
+            </div>
+          </div>
+        );
+      }
       return (
         <div className="yc-fee">
           <div className="yc-fee-row">
@@ -528,11 +546,6 @@ export default function BookingModal({ event, inline = false }: { event: PublicE
             </span>
           </div>
           {returning !== 'yes' && off && <div className="yc-fee-save">{off} · save {inr(savings(tier))}</div>}
-          {returningOn && returning !== 'yes' && returning !== 'no' && tier.returningPrice != null && Number(tier.returningPrice) > 0 && (
-            <div className="yc-fee-save">
-              {inr(Number(tier.returningPrice))} if you attended{event.returning?.label ? ` ${event.returning.label}` : ' before'} · enter your mobile number below
-            </div>
-          )}
         </div>
       );
     }
