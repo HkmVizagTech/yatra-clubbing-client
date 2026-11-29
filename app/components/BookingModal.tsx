@@ -528,6 +528,11 @@ export default function BookingModal({ event, inline = false }: { event: PublicE
             </span>
           </div>
           {returning !== 'yes' && off && <div className="yc-fee-save">{off} · save {inr(savings(tier))}</div>}
+          {returningOn && returning !== 'yes' && returning !== 'no' && tier.returningPrice != null && Number(tier.returningPrice) > 0 && (
+            <div className="yc-fee-save">
+              {inr(Number(tier.returningPrice))} if you attended{event.returning?.label ? ` ${event.returning.label}` : ' before'} · enter your mobile number below
+            </div>
+          )}
         </div>
       );
     }
