@@ -86,6 +86,8 @@ export interface Event {
     autoSync?: boolean;
     /** look each person up in Vanabhojanam while they register: pre-fill, and special price for those who attended */
     liveLookup?: boolean;
+    /** which Vanabhojanam to sync / look up: Vizag (default) or Kakinada */
+    source?: 'vizag' | 'kkd';
     lastSyncAt?: string;
     lastSyncAdded?: number;
     lastSyncTotal?: number;

@@ -25,7 +25,7 @@ type FormState = {
   timeline: EventTimelineItem[];
   tickets: EventTicketTier[];
   branding: { heroDesktop: string; heroMobile: string; themeColor: string; showCountdown: boolean; mantra: string };
-  returning: { skipId: boolean; label: string; autoSync: boolean; liveLookup: boolean };
+  returning: { skipId: boolean; label: string; autoSync: boolean; liveLookup: boolean; source: 'vizag' | 'kkd' };
   payments: { receiptPrefix: string; whatsapp: { booking: string; studentApproved: string; studentRejected: string } };
   status: EventStatus;
 };
@@ -168,7 +168,7 @@ function fromEvent(e?: Event): FormState {
       timeline: [],
       tickets: [],
       branding: { heroDesktop: '', heroMobile: '', themeColor: DEFAULTS.themeColor, showCountdown: false, mantra: '' },
-      returning: { skipId: true, label: '', autoSync: false, liveLookup: false },
+      returning: { skipId: true, label: '', autoSync: false, liveLookup: false, source: 'vizag' },
       payments: {
         receiptPrefix: DEFAULTS.receiptPrefix,
         whatsapp: {
@@ -197,7 +197,7 @@ function fromEvent(e?: Event): FormState {
     dates: { display: e.dates.display, start: e.dates.start, end: e.dates.end },
     timeline: e.timeline.map(t => ({ ...t })),
     tickets: e.tickets.map(t => ({ ...t, features: [...(t.features || [])] })),
-    returning: { skipId: !!e.returning?.skipId, label: e.returning?.label || '', autoSync: !!e.returning?.autoSync, liveLookup: !!e.returning?.liveLookup },
+    returning: { skipId: !!e.returning?.skipId, label: e.returning?.label || '', autoSync: !!e.returning?.autoSync, liveLookup: !!e.returning?.liveLookup, source: e.returning?.source === 'kkd' ? 'kkd' : 'vizag' },
     branding: {
       heroDesktop: e.branding.heroDesktop || '',
       heroMobile: e.branding.heroMobile || '',
@@ -1110,6 +1110,19 @@ export default function EventForm({ mode, slug, initial }: { mode: 'new' | 'edit
                         hint="They pay the Excel-sheet price and skip the ID. Everyone else must upload their student ID."
                       />
                     )}
+                    <div>
+                      <label className="label" htmlFor="ret-source">Which Vanabhojanam</label>
+                      <select
+                        id="ret-source"
+                        className="input"
+                        value={form.returning.source}
+                        onChange={e => update({ returning: { ...form.returning, source: e.target.value === 'kkd' ? 'kkd' : 'vizag' } })}
+                      >
+                        <option value="vizag">Visakhapatnam</option>
+                        <option value="kkd">Kakinada</option>
+                      </select>
+                      <p className="text-[11px] text-stone-400 mt-1">Sync and look-up use this one. Save the trip before syncing after you change it.</p>
+                    </div>
                     <Switch
                       checked={form.returning.liveLookup}
                       onChange={v => update({ returning: { ...form.returning, liveLookup: v } })}
