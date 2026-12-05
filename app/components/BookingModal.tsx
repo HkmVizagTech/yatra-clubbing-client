@@ -522,7 +522,7 @@ export default function BookingModal({ event, inline = false }: { event: PublicE
       // Before the number is checked, lead with the attendee price (e.g. ₹99)
       // and show the regular price as the smaller, secondary line.
       if (returningOn && rp > 0 && rp < (tier.price || 0) && returning !== 'yes' && returning !== 'no') {
-        const who = event.returning?.label ? `${event.returning.label} attendees` : 'Attended before';
+        const who = event.returning?.label ? `${event.returning.label} participants` : 'Joined us before';
         return (
           <div className="yc-fee yc-fee-hl">
             <div className="yc-fee-row">

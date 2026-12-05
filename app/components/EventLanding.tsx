@@ -149,10 +149,8 @@ export default function EventLanding({ event }: { event: PublicEvent }) {
         .filter(p => Number.isFinite(p) && p > 0)
     : [];
   const returningLowest = returningPrices.length ? Math.min(...returningPrices) : null;
-  const returningText =
-    returningLowest != null && lowest != null && returningLowest < lowest
-      ? `₹${returningLowest} for ${event.returning?.label ? `${event.returning.label} attendees` : 'those who attended before'}`
-      : null;
+  const returningWho = event.returning?.label ? `${event.returning.label} participants` : 'those who joined us before';
+  const showReturning = returningLowest != null && lowest != null && returningLowest < lowest;
 
   // Who can book, from the passes the admin created.
   const stuTiers = event.tickets.filter(t => t.requiresStudentId);
@@ -162,13 +160,22 @@ export default function EventLanding({ event }: { event: PublicEvent }) {
       : stuTiers.length ? 'Students only'
       : wrkTiers.length ? 'Working professionals'
       : '';
-  const facts: { icon: React.ReactNode; k: string; v: string }[] = [];
+  const facts: { icon: React.ReactNode; k: string; v: React.ReactNode }[] = [];
   if (event.dates.display) facts.push({ icon: <CalendarDays />, k: 'Date', v: event.dates.display.split('·')[0].trim() });
   if (event.timing) facts.push({ icon: <Clock />, k: 'Timing', v: event.timing.replace(/\s*[-–]\s*/, ' – ') });
   if (audienceText) facts.push({ icon: <Users />, k: 'Open to', v: audienceText });
   if (event.ageLimit) facts.push({ icon: <Sparkles />, k: 'Age', v: event.ageLimit });
   if (event.transport) facts.push({ icon: <Bus />, k: 'Travel', v: event.transport });
-  if (feeText) facts.push({ icon: <IndianRupee />, k: 'Fee', v: returningText ? `${returningText} · ${feeText} for others` : feeText });
+  if (feeText) facts.push({
+    icon: <IndianRupee />,
+    k: 'Fee',
+    v: showReturning ? (
+      <span className="yt-fee-hl">
+        <span className="yt-fee-main"><b>₹{returningLowest}</b> for {returningWho}</span>
+        <span className="yt-fee-other">{feeText} for others</span>
+      </span>
+    ) : feeText,
+  });
 
   // "Ramateertham Yatra" → the last word is set in the accent gradient.
   const words = event.name.trim().split(/\s+/);

@@ -25,7 +25,7 @@ type FormState = {
   timeline: EventTimelineItem[];
   tickets: EventTicketTier[];
   branding: { heroDesktop: string; heroMobile: string; themeColor: string; showCountdown: boolean; mantra: string };
-  returning: { skipId: boolean; label: string; autoSync: boolean; liveLookup: boolean; source: 'vizag' | 'kkd' };
+  returning: { skipId: boolean; label: string; autoSync: boolean; liveLookup: boolean; source: 'vizag' | 'kkd'; syncWho: 'attended' | 'paid' };
   payments: { receiptPrefix: string; whatsapp: { booking: string; studentApproved: string; studentRejected: string } };
   status: EventStatus;
 };
@@ -168,7 +168,7 @@ function fromEvent(e?: Event): FormState {
       timeline: [],
       tickets: [],
       branding: { heroDesktop: '', heroMobile: '', themeColor: DEFAULTS.themeColor, showCountdown: false, mantra: '' },
-      returning: { skipId: true, label: '', autoSync: false, liveLookup: false, source: 'vizag' },
+      returning: { skipId: true, label: '', autoSync: false, liveLookup: false, source: 'vizag', syncWho: 'attended' },
       payments: {
         receiptPrefix: DEFAULTS.receiptPrefix,
         whatsapp: {
@@ -197,7 +197,7 @@ function fromEvent(e?: Event): FormState {
     dates: { display: e.dates.display, start: e.dates.start, end: e.dates.end },
     timeline: e.timeline.map(t => ({ ...t })),
     tickets: e.tickets.map(t => ({ ...t, features: [...(t.features || [])] })),
-    returning: { skipId: !!e.returning?.skipId, label: e.returning?.label || '', autoSync: !!e.returning?.autoSync, liveLookup: !!e.returning?.liveLookup, source: e.returning?.source === 'kkd' ? 'kkd' : 'vizag' },
+    returning: { skipId: !!e.returning?.skipId, label: e.returning?.label || '', autoSync: !!e.returning?.autoSync, liveLookup: !!e.returning?.liveLookup, source: e.returning?.source === 'kkd' ? 'kkd' : 'vizag', syncWho: e.returning?.syncWho === 'paid' ? 'paid' : 'attended' },
     branding: {
       heroDesktop: e.branding.heroDesktop || '',
       heroMobile: e.branding.heroMobile || '',
@@ -1122,6 +1122,19 @@ export default function EventForm({ mode, slug, initial }: { mode: 'new' | 'edit
                         <option value="kkd">Kakinada</option>
                       </select>
                       <p className="text-[11px] text-stone-400 mt-1">Sync and look-up use this one. Save the trip before syncing after you change it.</p>
+                    </div>
+                    <div>
+                      <label className="label" htmlFor="ret-syncwho">Auto-sync adds</label>
+                      <select
+                        id="ret-syncwho"
+                        className="input"
+                        value={form.returning.syncWho}
+                        onChange={e => update({ returning: { ...form.returning, syncWho: e.target.value === 'paid' ? 'paid' : 'attended' } })}
+                      >
+                        <option value="attended">People who attended Vanabhojanam</option>
+                        <option value="paid">Everyone who registered and paid</option>
+                      </select>
+                      <p className="text-[11px] text-stone-400 mt-1">Used by “Check Vanabhojanam every 10 minutes” below.</p>
                     </div>
                     <Switch
                       checked={form.returning.liveLookup}
