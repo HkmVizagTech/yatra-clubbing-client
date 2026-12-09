@@ -46,6 +46,8 @@ export interface EventPaymentConfig {
   whatsapp: EventWhatsAppTemplates;
   /** send the WhatsApp booking confirmation as soon as they pay (default true) */
   instantConfirm?: boolean;
+  /** approve a student booking automatically once it is paid (no manual ID check) */
+  autoApprove?: boolean;
 }
 
 export interface EventDates {

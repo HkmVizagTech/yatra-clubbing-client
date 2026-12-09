@@ -26,7 +26,7 @@ type FormState = {
   tickets: EventTicketTier[];
   branding: { heroDesktop: string; heroMobile: string; themeColor: string; showCountdown: boolean; mantra: string };
   returning: { skipId: boolean; label: string; autoSync: boolean; liveLookup: boolean; source: 'vizag' | 'kkd'; syncWho: 'attended' | 'paid' };
-  payments: { receiptPrefix: string; instantConfirm: boolean; whatsapp: { booking: string; studentApproved: string; studentRejected: string } };
+  payments: { receiptPrefix: string; instantConfirm: boolean; autoApprove: boolean; whatsapp: { booking: string; studentApproved: string; studentRejected: string } };
   status: EventStatus;
 };
 
@@ -172,6 +172,7 @@ function fromEvent(e?: Event): FormState {
       payments: {
         receiptPrefix: DEFAULTS.receiptPrefix,
         instantConfirm: true,
+        autoApprove: false,
         whatsapp: {
           booking: DEFAULTS.bookingTemplate,
           studentApproved: DEFAULTS.studentApprovedTemplate,
@@ -209,6 +210,7 @@ function fromEvent(e?: Event): FormState {
     payments: {
       receiptPrefix: e.payments.receiptPrefix || DEFAULTS.receiptPrefix,
       instantConfirm: e.payments.instantConfirm !== false,
+      autoApprove: e.payments.autoApprove === true,
       whatsapp: {
         booking: e.payments.whatsapp.booking || DEFAULTS.bookingTemplate,
         studentApproved: e.payments.whatsapp.studentApproved || DEFAULTS.studentApprovedTemplate,
@@ -1393,6 +1395,16 @@ export default function EventForm({ mode, slug, initial }: { mode: 'new' | 'edit
                 ? 'On: everyone who pays gets the booking confirmation straight away, no approval needed.'
                 : 'Off: nobody is messaged at payment. Approving a student’s ID sends their confirmation; for anyone else use “Resend WhatsApp” on Registrations.'}
             />
+            <div className="mt-3">
+              <Switch
+                checked={form.payments.autoApprove}
+                onChange={v => setForm(prev => ({ ...prev, payments: { ...prev.payments, autoApprove: v } }))}
+                label="Approve students automatically when they pay"
+                hint={form.payments.autoApprove
+                  ? 'On: a paid student booking is marked approved straight away. Their ID is still on file if you want to look at it.'
+                  : 'Off: student IDs wait for you to approve or reject them on Registrations.'}
+              />
+            </div>
           </div>
 
           <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
