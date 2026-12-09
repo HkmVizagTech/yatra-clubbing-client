@@ -3,7 +3,15 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, API_BASE } from '@/lib/api';
+
+// In-app browsers (Instagram, WhatsApp, Facebook, …) and Android webviews block
+// the windows Razorpay opens for UPI apps / net banking. There the checkout runs
+// as a full-page redirect instead, and the server finishes the booking.
+function needsRedirectCheckout(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|Twitter|; wv\)|GSA\//i.test(navigator.userAgent || '');
+}
 import Select from './Select';
 import JourneyScene from './JourneyScene';
 import type { PublicEvent, PublicTicketTier } from '@/lib/publicTypes';
@@ -224,6 +232,21 @@ export default function BookingModal({ event, inline = false }: { event: PublicE
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phone, event.code]);
 
+  // Back from a redirect checkout that did not complete: say so on the form.
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search);
+      if (q.get('payment') === 'failed') {
+        setError((q.get('reason') || 'Payment was not completed.') + ' If money was deducted, your booking will be confirmed on WhatsApp within a few minutes. Otherwise, please try again.');
+        if (inline) document.getElementById('register')?.scrollIntoView({ block: 'start' });
+        else openNow();
+        q.delete('payment'); q.delete('reason');
+        window.history.replaceState(null, '', window.location.pathname + (q.toString() ? '?' + q.toString() : ''));
+      }
+    } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     function handler() {
       if (inline) {
@@ -392,9 +415,23 @@ export default function BookingModal({ event, inline = false }: { event: PublicE
           description: event.org,
           prefill: { name: booking.name, contact: booking.phone, email: booking.email || '' },
           theme: { color: event.branding.themeColor || '#E07B00' },
+          ...(needsRedirectCheckout()
+            ? {
+                redirect: true,
+                callback_url: `${API_BASE}/api/razorpay/callback?ref=${encodeURIComponent(booking.ref)}&return=${encodeURIComponent(window.location.origin)}`,
+              }
+            : {}),
           handler: async (resp: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) => {
-            const verify = await api('/api/verify-payment', resp) as { valid?: boolean };
-            if (!verify.valid) return reject(new Error('Payment could not be verified.'));
+            // Money has been taken at this point. If the check below can't be
+            // reached (network blip), carry on: /api/register verifies the
+            // signature itself, and the server re-checks unpaid orders with
+            // Razorpay. Only a definite "invalid" stops here.
+            let valid = true;
+            try {
+              const verify = await api('/api/verify-payment', resp) as { valid?: boolean };
+              if (verify && verify.valid === false) valid = false;
+            } catch { /* unknown: let the server decide */ }
+            if (!valid) return reject(new Error('Payment could not be verified.'));
             resolve({
               paymentId: resp.razorpay_payment_id,
               orderId: resp.razorpay_order_id,

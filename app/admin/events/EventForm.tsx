@@ -26,7 +26,7 @@ type FormState = {
   tickets: EventTicketTier[];
   branding: { heroDesktop: string; heroMobile: string; themeColor: string; showCountdown: boolean; mantra: string };
   returning: { skipId: boolean; label: string; autoSync: boolean; liveLookup: boolean; source: 'vizag' | 'kkd'; syncWho: 'attended' | 'paid' };
-  payments: { receiptPrefix: string; whatsapp: { booking: string; studentApproved: string; studentRejected: string } };
+  payments: { receiptPrefix: string; instantConfirm: boolean; whatsapp: { booking: string; studentApproved: string; studentRejected: string } };
   status: EventStatus;
 };
 
@@ -171,6 +171,7 @@ function fromEvent(e?: Event): FormState {
       returning: { skipId: true, label: '', autoSync: false, liveLookup: false, source: 'vizag', syncWho: 'attended' },
       payments: {
         receiptPrefix: DEFAULTS.receiptPrefix,
+        instantConfirm: true,
         whatsapp: {
           booking: DEFAULTS.bookingTemplate,
           studentApproved: DEFAULTS.studentApprovedTemplate,
@@ -207,6 +208,7 @@ function fromEvent(e?: Event): FormState {
     },
     payments: {
       receiptPrefix: e.payments.receiptPrefix || DEFAULTS.receiptPrefix,
+      instantConfirm: e.payments.instantConfirm !== false,
       whatsapp: {
         booking: e.payments.whatsapp.booking || DEFAULTS.bookingTemplate,
         studentApproved: e.payments.whatsapp.studentApproved || DEFAULTS.studentApprovedTemplate,
@@ -1381,6 +1383,17 @@ export default function EventForm({ mode, slug, initial }: { mode: 'new' | 'edit
               </div>
             </Field>
           </Card>
+
+          <div className="bg-white rounded-2xl border border-stone-200 p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+            <Switch
+              checked={form.payments.instantConfirm}
+              onChange={v => setForm(prev => ({ ...prev, payments: { ...prev.payments, instantConfirm: v } }))}
+              label="Send the WhatsApp confirmation as soon as they pay"
+              hint={form.payments.instantConfirm
+                ? 'On: everyone who pays gets the booking confirmation straight away, no approval needed.'
+                : 'Off: nobody is messaged at payment. Approving a student’s ID sends their confirmation; for anyone else use “Resend WhatsApp” on Registrations.'}
+            />
+          </div>
 
           <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
             <button type="button" onClick={() => setShowAdvanced(v => !v)} className="accordion-summary hover:bg-stone-50">

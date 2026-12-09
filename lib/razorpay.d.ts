@@ -9,6 +9,9 @@ interface RazorpayOptions {
   theme?: { color?: string };
   handler?: (response: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) => void;
   modal?: { ondismiss?: () => void };
+  /** full-page checkout; Razorpay POSTs the result to callback_url */
+  redirect?: boolean;
+  callback_url?: string;
 }
 
 interface RazorpayInstance {

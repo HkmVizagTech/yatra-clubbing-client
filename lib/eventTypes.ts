@@ -44,6 +44,8 @@ export interface EventWhatsAppTemplates {
 export interface EventPaymentConfig {
   receiptPrefix: string;
   whatsapp: EventWhatsAppTemplates;
+  /** send the WhatsApp booking confirmation as soon as they pay (default true) */
+  instantConfirm?: boolean;
 }
 
 export interface EventDates {
