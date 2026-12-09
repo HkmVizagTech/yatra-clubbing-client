@@ -93,7 +93,7 @@ export default function RegistrationsPage() {
       if (audience === 'working' && r.qty_student > 0) return false;
       if (filter === 'paid') return r.payment_status === 'paid';
       if (filter === 'pending') return r.payment_status !== 'paid';
-      if (filter === 'verify') return getStudentStatus(r) === 'pending';
+      if (filter === 'verify') return getStudentStatus(r) === 'pending' && isPaid(r);
       if (filter === 'returning') return !!r.returning_attendee;
       return true;
     });
@@ -121,7 +121,7 @@ export default function RegistrationsPage() {
     returning: regs.filter(r => r.returning_attendee).length,
   }), [regs]);
 
-  const pendingCount = useMemo(() => regs.filter(r => getStudentStatus(r) === 'pending').length, [regs]);
+  const pendingCount = useMemo(() => regs.filter(r => getStudentStatus(r) === 'pending' && isPaid(r)).length, [regs]);
 
   // Head-count by gender for the CURRENTLY FILTERED set — what the yatra team
   // actually needs when allocating buses and accommodation. Derived from
@@ -436,12 +436,12 @@ export default function RegistrationsPage() {
                           <div className="flex items-center gap-2 flex-wrap">
                             {sts === 'verified' && <span className="pill-green">✓ Verified</span>}
                             {sts === 'rejected' && <span className="pill-red cursor-default" title={getRejectionReason(r)}>✗ Rejected</span>}
-                            {sts === 'pending' && <span className="pill-amber">⏳ To verify</span>}
+                            {sts === 'pending' && (isPaid(r) ? <span className="pill-amber">⏳ To verify</span> : <span className="pill-amber" title="Approve or reject once the payment has gone through">⌛ Waiting for payment</span>)}
                             {r.id_card_url
                               ? <a href={r.id_card_url} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-amber-700 hover:underline">View ID ↗</a>
                               : <span className="text-xs text-stone-400">No ID</span>}
                           </div>
-                          {sts === 'pending' && canVerify && (
+                          {sts === 'pending' && isPaid(r) && canVerify && (
                             <div className="flex gap-1.5">
                               <button onClick={() => doVerify(r.ref, 'approve', '')} disabled={a.busy} className="btn-sm font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg disabled:opacity-40 transition-colors">{a.busy ? '…' : '✓ Approve'}</button>
                               <button onClick={() => openRejectModal(r.ref, r.name)} disabled={a.busy} className="btn-sm font-bold bg-red-50 text-red-700 hover:bg-red-100 rounded-lg disabled:opacity-40 transition-colors">✗ Reject</button>
@@ -543,6 +543,11 @@ function AttendedBadge({ r, canMoney }: { r: Registration; canMoney: boolean }) 
       ★ Attended · {price}
     </span>
   );
+}
+
+// Only a paid booking has anything to approve: an unpaid one may never be completed.
+function isPaid(r: Registration): boolean {
+  return String(r.payment_status || '').toLowerCase() === 'paid';
 }
 
 function edgeClass(r: Registration): string {
@@ -739,11 +744,11 @@ function RegCard({
           <span className="text-xs font-semibold text-stone-500">Student ID</span>
           {sts === 'verified' && <span className="pill-green">✓ Verified</span>}
           {sts === 'rejected' && <span className="pill-red" title={getRejectionReason(r)}>✗ Rejected</span>}
-          {sts === 'pending' && <span className="pill-amber">⏳ To verify</span>}
+          {sts === 'pending' && (isPaid(r) ? <span className="pill-amber">⏳ To verify</span> : <span className="pill-amber" title="Approve or reject once the payment has gone through">⌛ Waiting for payment</span>)}
           {r.id_card_url
             ? <a href={r.id_card_url} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-amber-700 hover:underline">View ID ↗</a>
             : <span className="text-xs text-stone-400">No ID</span>}
-          {sts === 'pending' && canVerify && (
+          {sts === 'pending' && isPaid(r) && canVerify && (
             <span className="ml-auto flex gap-1.5">
               <button onClick={onApprove} disabled={busy} className="btn-sm font-bold bg-emerald-50 text-emerald-700 rounded-lg disabled:opacity-40">{busy ? '…' : '✓ Approve'}</button>
               <button onClick={onReject} disabled={busy} className="btn-sm font-bold bg-red-50 text-red-700 rounded-lg disabled:opacity-40">✗ Reject</button>
